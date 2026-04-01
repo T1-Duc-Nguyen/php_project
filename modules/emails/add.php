@@ -1,0 +1,115 @@
+<?php
+// File: modules/emails/add.php
+require_once '../../config/db.php';
+require_once '../../includes/auth.php';
+require_once '../../templates/header.php';
+
+// Kiểm tra đăng nhập
+if (!is_logged_in()) {
+  echo "<script>alert('Vui lòng đăng nhập.'); window.location='../../login.php';</script>";
+  exit();
+}
+
+$error = $success = '';
+
+// Lấy danh sách khách hàng
+$stmt = $conn->prepare("SELECT id, name FROM customers ORDER BY name");
+$stmt->execute();
+$customers = $stmt->get_result();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  $email = trim($_POST['email_address']);
+  $quota = intval($_POST['quota']);
+  $register = $_POST['register_date'];
+  $expiry = $_POST['expiry_date'];
+  $status = $_POST['status'];
+  $customer_id = intval($_POST['customer_id']);
+  $created_by = $_SESSION['user']['id'];
+
+  if ($email === '' || $customer_id === 0) {
+    $error = "Vui lòng nhập đầy đủ thông tin bắt buộc.";
+  } else {
+    // Thêm email vào bảng emails
+    $stmt = $conn->prepare("INSERT INTO emails (email_address, quota, register_date, expiry_date, status, customer_id, created_by) 
+                            VALUES (?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("sisssii", $email, $quota, $register, $expiry, $status, $customer_id, $created_by);
+
+    if ($stmt->execute()) {
+      // Lấy tên khách hàng để log
+      $customer_stmt = $conn->prepare("SELECT name FROM customers WHERE id = ?");
+      $customer_stmt->bind_param("i", $customer_id);
+      $customer_stmt->execute();
+      $customer_result = $customer_stmt->get_result();
+      $customer = $customer_result->fetch_assoc();
+      $customer_name = $customer ? $customer['name'] : 'Không rõ';
+
+      // Ghi log
+      $action = "Thêm email";
+      $description = sprintf(
+        "Email: %s - Dung lượng: %dMB - Trạng thái: %s - Hết hạn: %s - Khách hàng: %s (ID: %d)",
+        $email,
+        $quota,
+        $status,
+        $expiry,
+        $customer_name,
+        $customer_id
+      );
+      $ip = $_SERVER['REMOTE_ADDR'] ?? 'N/A';
+
+      $log_stmt = $conn->prepare("INSERT INTO logs (user_id, action, description, ip_address) VALUES (?, ?, ?, ?)");
+      $log_stmt->bind_param("isss", $created_by, $action, $description, $ip);
+      $log_stmt->execute();
+
+      $success = "Thêm email thành công.";
+    } else {
+      $error = "Lỗi khi thêm email: " . $stmt->error;
+    }
+  }
+}
+?>
+
+<div class="container mt-4">
+  <h4>Thêm Email doanh nghiệp</h4>
+  <?php if ($error): ?><div class="alert alert-danger"><?= $error ?></div><?php endif; ?>
+  <?php if ($success): ?><div class="alert alert-success"><?= $success ?></div><?php endif; ?>
+
+  <form method="post">
+    <div class="mb-3">
+      <label class="form-label">Email *</label>
+      <input type="email" name="email_address" class="form-control" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Dung lượng (MB)</label>
+      <input type="number" name="quota" class="form-control" min="0">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Ngày đăng ký</label>
+      <input type="date" name="register_date" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Ngày hết hạn</label>
+      <input type="date" name="expiry_date" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Trạng thái</label>
+      <select name="status" class="form-select">
+        <option value="active">Hoạt động</option>
+        <option value="expired">Hết hạn</option>
+        <option value="pending">Chờ kích hoạt</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Khách hàng *</label>
+      <select name="customer_id" class="form-select" required>
+        <option value="">-- Chọn khách hàng --</option>
+        <?php while ($row = $customers->fetch_assoc()): ?>
+          <option value="<?= $row['id'] ?>"><?= htmlspecialchars($row['name']) ?></option>
+        <?php endwhile; ?>
+      </select>
+    </div>
+    <button class="btn btn-primary">Lưu</button>
+    <a href="index.php" class="btn btn-secondary">Hủy</a>
+  </form>
+</div>
+
+<?php require_once '../../templates/footer.php'; ?>

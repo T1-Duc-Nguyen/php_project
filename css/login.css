@@ -1,0 +1,53 @@
+
+  body {
+    background: url('https://images.unsplash.com/photo-1498050108023-c5249f4df085') no-repeat center center fixed;
+    /*background: url('https://image.phunuonline.com.vn/fckeditor/upload/2022/20220402/images/game-co-thuc-su-dang-so-_21648917379.jpeg') no-repeat center center fixed;*/
+    background-size: cover;
+    position: relative;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.6); /* Mờ tối overlay */
+    backdrop-filter: blur(4px);
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+  }
+
+  .login-box {
+    background-color: rgba(255, 255, 255, 0.95); /* Form sáng mờ */
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+    animation: fadeIn 0.8s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h4 {
+    color: #333;
+  }
+
+  label {
+    font-weight: 500;
+    color: #444;
+  }
+
+  .btn-primary {
+    background: #007bff;
+    border: none;
+  }
+
+  .btn-primary:hover {
+    background: #0056b3;
+  }
